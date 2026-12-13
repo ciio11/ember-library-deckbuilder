@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>烬火图书馆 · Ember Library</title>
+<style>
+  :root{
+    --bg:#171310; --bg2:#241b15; --panel:#2c2119; --panel2:#382a1f;
+    --cream:#f3e9d7; --paper:#efe3cb; --ink:#2b2016; --muted:#c9b79b;
+    --accent:#d9905f; --accent2:#a8b89a; --red:#c65d4e; --gold:#e3b959;
+    --blue:#8fb3c7; --line:#57443366; --shadow:0 18px 45px #0009;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color:var(--cream); background:
+      radial-gradient(900px 500px at 15% -10%, #6b442655, transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, #44543c44, transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    min-height:100vh;
+  }
+  button{font:inherit;cursor:pointer}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  #app{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  header.top{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    padding:12px 16px;background:#00000038;border:1px solid var(--line);
+    border-radius:18px;backdrop-filter:blur(6px);
+  }
+  .brand{font-size:22px;font-weight:800;letter-spacing:.06em}
+  .brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.28em;font-weight:500}
+  .stats{display:flex;flex-wrap:wrap;gap:8px}
+  .pill{background:#ffffff10;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+  .pill b{color:var(--gold)}
+  .ghost{background:transparent;color:var(--cream);border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px}
+  .ghost:hover{background:#ffffff14}
+  .relics{display:flex;flex-wrap:wrap;gap:6px;margin:10px 2px 0;min-height:26px}
+  .relic{font-size:12.5px;background:#a8b89a22;border:1px solid #a8b89a55;
+    color:#d8e4cd;border-radius:999px;padding:3px 10px}
+  .stage{
+    margin-top:14px;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+    background:
+      radial-gradient(600px 300px at 50% 0%, #d9905f26, transparent 65%),
+      linear-gradient(180deg,#33261b,#211812);
+    padding:26px 22px;position:relative;overflow:hidden;
+  }
+  .stage::before{content:"";position:absolute;inset:auto -10% -55% -10%;height:70%;
+    background:radial-gradient(50% 100% at 50% 0%,#00000055,transparent);pointer-events:none}
+  .floorline{text-align:center;color:var(--muted);letter-spacing:.3em;font-size:12px}
+  .enemy-wrap{text-align:center;position:relative;z-index:1}
+  .enemy-art{font-size:104px;line-height:1.15;filter:drop-shadow(0 16px 18px #000a);
+    animation:bob 3.2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .enemy-name{font-size:26px;font-weight:800;margin-top:2px}
+  .enemy-sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .intent{display:inline-block;margin-top:12px;background:#c65d4e26;border:1px solid #c65d4e88;
+    color:#f2c4ba;border-radius:999px;padding:6px 16px;font-size:15px}
+  .intent.buff{background:#a8b89a22;border-color:#a8b89a88;color:#d8e4cd}
+  .hpbar{max-width:460px;margin:14px auto 0;height:20px;background:#00000066;
+    border:1px solid var(--line);border-radius:999px;overflow:hidden;position:relative}
+  .hpfill{height:100%;background:linear-gradient(90deg,#b04a3c,#d9905f);transition:width .45s}
+  .hptext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}
+  .statusrow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:24px}
+  .status{font-size:12.5px;border-radius:999px;padding:3px 10px;background:#ffffff12;border:1px solid var(--line)}
+  .status.bad{color:#f2c4ba}.status.good{color:#d8e4cd}.status.info{color:#cfe2ee}
+  .playerbar{
+    margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    background:#00000038;border:1px solid var(--line);border-radius:18px;padding:12px 16px;position:relative;z-index:1}
+  .energy{display:flex;align-items:center;gap:6px;font-weight:700}
+  .orb{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#ffe9b0,var(--gold) 55%,#9a7422);
+    color:#4a3505;font-size:14px;box-shadow:0 0 14px #e3b95966}
+  .orb.off{background:#ffffff18;color:#ffffff55;box-shadow:none}
+  .piles{color:var(--muted);font-size:14px}
+  .piles b{color:var(--cream)}
+  .endturn{background:linear-gradient(180deg,#e0a06a,#c97b45);color:#2b1a0c;border:0;
+    font-weight:800;border-radius:999px;padding:12px 28px;font-size:16px;box-shadow:0 8px 20px #0007}
+  .endturn:hover{filter:brightness(1.07)}
+  .endturn:disabled{opacity:.45;cursor:not-allowed}
+  .hand{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:22px;position:relative;z-index:1}
+  .card{
+    width:168px;min-height:238px;border-radius:16px;
+    border:2px solid #c9b088;background:linear-gradient(180deg,#f7efdb,var(--paper) 60%,#e6d5b4);
+    color:var(--ink);padding:12px 12px 14px;text-align:left;position:relative;
+    box-shadow:0 14px 26px #0008;transition:transform .16s,box-shadow .16s;
+    display:flex;flex-direction:column;
+  }
+  .card:hover:not(:disabled){transform:translateY(-12px) rotate(-.6deg);box-shadow:0 24px 34px #000a}
+  .card:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.55)}
+  .card .cost{position:absolute;top:-10px;left:-10px;width:36px;height:36px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9b0,var(--gold) 55%,#9a7422);
+    color:#4a3505;font-weight:900;display:flex;align-items:center;justify-content:center;
+    border:2px solid #fff3d6;box-shadow:0 4px 10px #0007;font-size:17px}
+  .card .cname{font-weight:800;font-size:17px;text-align:center;margin-top:2px}
+  .card .ctype{text-align:center;font-size:11.5px;letter-spacing:.22em;color:#8a7154;margin-top:2px}
+  .card .cart{font-size:52px;text-align:center;line-height:1.35;margin:6px 0 2px}
+  .card .cdesc{font-size:14px;line-height:1.55;text-align:center;flex:1}
+  .card .crarity{text-align:center;font-size:11px;letter-spacing:.2em;color:#a07c4f}
+  .card.attack{border-color:#c98a6a}.card.skill{border-color:#8fa583}
+  .card.power{border-color:#b39ac9}.card.rare{box-shadow:0 0 0 2px #e3b95988,0 14px 26px #0008}
+  .log{margin-top:18px;background:#00000030;border:1px solid var(--line);border-radius:16px;
+    padding:12px 16px;font-size:14px;line-height:1.75;color:#e8dbc2;max-height:150px;overflow:auto}
+  .log div:first-child{color:#fff}
+  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:22px;position:relative;z-index:1}
+  .choice{background:linear-gradient(180deg,#3d2d20,#2b1f16);border:1px solid var(--line);
+    border-radius:20px;padding:24px 18px;color:var(--cream);text-align:center;transition:transform .15s,border-color .15s}
+  .choice:hover:not(:disabled){transform:translateY(-5px);border-color:var(--accent)}
+  .choice:disabled{opacity:.45;cursor:not-allowed}
+  .choice .icon{font-size:52px;line-height:1.2}
+  .choice h3{margin:8px 0 6px;font-size:19px}
+  .choice p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .choice .price{color:var(--gold);font-weight:800;margin-top:10px}
+  .bigtitle{text-align:center;font-size:34px;font-weight:900;letter-spacing:.04em;margin:8px 0 4px;position:relative;z-index:1}
+  .subtitle{text-align:center;color:var(--muted);line-height:1.7;max-width:640px;margin:0 auto;position:relative;z-index:1}
+  .center{text-align:center;margin-top:20px;position:relative;z-index:1}
+  .primary{background:linear-gradient(180deg,#e0a06a,#c97b45);color:#2b1a0c;border:0;font-weight:800;
+    border-radius:999px;padding:13px 34px;font-size:16.5px;box-shadow:0 8px 20px #0007}
+  .primary:hover{filter:brightness(1.07)}
+  .modal-bg{position:fixed;inset:0;background:#0d0906cc;display:flex;align-items:center;justify-content:center;
+    padding:18px;z-index:50}
+  .modal{background:linear-gradient(180deg,#382a1f,#261b13);border:1px solid var(--line);
+    border-radius:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto;padding:26px 24px;box-shadow:var(--shadow)}
+  .modal h2{margin:0 0 4px;text-align:center;font-size:25px}
+  .modal .sub{text-align:center;color:var(--muted);margin-bottom:8px;line-height:1.6}
+  .deckgrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+  .deckgrid .card{width:140px;min-height:196px}
+  .deckgrid .card .cart{font-size:40px}
+  .deckgrid .card .cdesc{font-size:12.5px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#f3e9d7;color:#2b2016;
+    padding:10px 20px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);z-index:60}
+  .shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .floatdmg{position:absolute;left:50%;top:110px;transform:translateX(-50%);font-size:34px;font-weight:900;
+    color:#ffd9a8;text-shadow:0 3px 8px #000;animation:floatup 1s forwards;z-index:5;pointer-events:none}
+  @keyframes floatup{to{transform:translate(-50%,-56px);opacity:0}}
+  footer{text-align:center;color:#8f7c62;font-size:12.5px;margin-top:22px;line-height:1.8}
+  @media (max-width:640px){
+    .enemy-art{font-size:76px}.card{width:146px;min-height:212px}
+    .bigtitle{font-size:27px}.stage{padding:20px 14px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<script>
+"use strict";
+/* ============================================================
+   烬火图书馆 Ember Library
+   单文件离线 roguelike 卡牌构筑：选路 → 战斗 → 选牌构筑 → 递进至 Boss
+   无任何外部资源，双击即可游玩。
+   ============================================================ */
+
+/* ---------- 可复现随机数（种子局） ---------- */
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- 卡牌库 ----------
+字段：dmg 伤害 / hits 段数 / block 格挡 / draw 抽牌 / energy 能量
+poison 中毒 / vuln 易伤 / weak 虚弱 / str 力量 / heal 治疗
+exhaust 消耗 / selfDmg 自伤 / gold 金币
+up 为升级后的覆盖值。 */
+const CARDS = {
+strike: {name:"挥砍", cost:1,type:"attack",rarity:"basic", art:"🗡️", v:{dmg:6}, up:{dmg:9}},
+defend: {name:"格挡", cost:1,type:"skill", rarity:"basic", art:"🛡️", v:{block:5}, up:{block:8}},
+bash: {name:"重击", cost:2,type:"attack",rarity:"basic", art:"🔨", v:{dmg:8,vuln:2}, up:{dmg:11,vuln:3}},
+ember: {name:"余烬", cost:0,type:"attack",rarity:"common", art:"✨", v:{dmg:3}, up:{dmg:5}},
+twin: {name:"双联页", cost:1,type:"attack",rarity:"common", art:"📄", v:{dmg:4,hits:2}, up:{dmg:5,hits:2}},
+sweep: {name:"横扫书架",cost:1,type:"attack",rarity:"common", art:"🧹", v:{dmg:7}, up:{dmg:10}},
+venom: {name:"墨毒", cost:1,type:"skill", rarity:"common", art:"🖋️", v:{poison:5}, up:{poison:8}},
+weaken: {name:"褪色", cost:1,type:"skill", rarity:"common", art:"🌫️", v:{weak:2,draw:1}, up:{weak:3,draw:1}},
+brace: {name:"书脊护盾",cost:1,type:"skill",rarity:"common", art:"📕", v:{block:7}, up:{block:10}},
+insight: {name:"速读", cost:0,type:"skill", rarity:"common", art:"👓", v:{draw:2,exhaust:1}, up:{draw:3,exhaust:1}},
+candle: {name:"烛光", cost:0,type:"skill", rarity:"common", art:"🕯️", v:{energy:1,exhaust:1},up:{energy:2,exhaust:1}},
+bandage: {name:"旧绷带", cost:1,type:"skill", rarity:"common", art:"🩹", v:{heal:5,exhaust:1}, up:{heal:8,exhaust:1}},
+dagger: {name:"裁纸刀", cost:1,type:"attack",rarity:"common", art:"✂️", v:{dmg:5,draw:1}, up:{dmg:7,draw:1}},
+ironwall: {name:"铁书柜", cost:2,type:"skill", rarity:"uncommon",art:"🗄️", v:{block:14}, up:{block:18}},
+poisonfang:{name:"毒牙书签",cost:1,type:"attack",rarity:"uncommon",art:"🔖",v:{dmg:4,poison:4}, up:{dmg:6,poison:6}},
+expose: {name:"批注", cost:0,type:"skill", rarity:"uncommon",art:"📌", v:{vuln:2,exhaust:1}, up:{vuln:3,exhaust:1}},
+fury: {name:"怒火", cost:1,type:"power", rarity:"uncommon",art:"🔥", v:{str:2,exhaust:1}, up:{str:3,exhaust:1}},
+bloodink: {name:"血墨", cost:0,type:"skill", rarity:"uncommon",art:"🩸", v:{selfDmg:3,draw:2,energy:1,exhaust:1}, up:{selfDmg:3,draw:3,energy:1,exhaust:1}},
+flurry: {name:"乱页纷飞",cost:2,type:"attack",rarity:"uncommon",art:"🌪️",v:{dmg:3,hits:4}, up:{dmg:4,hits:4}},
+meditate: {name:"静读", cost:1,type:"skill", rarity:"uncommon",art:"🍵", v:{block:6,draw:2}, up:{block:8,draw:2}},
+thornmail:{name:"荆棘装订",cost:1,type:"power",rarity:"uncommon",art:"🌿", v:{thorns:3,exhaust:1},up:{thorns:5,exhaust:1}},
+execute: {name:"终章", cost:2,type:"attack",rarity:"rare", art:"⚔️", v:{dmg:16}, up:{dmg:22}},
+inferno: {name:"焚书", cost:3,type:"attack",rarity:"rare", art:"🌋", v:{dmg:10,poison:6,vuln:2}, up:{dmg:14,poison:8,vuln:2}},
+phoenix: {name:"凤凰羽毛",cost:2,type:"skill",rarity:"rare", art:"🪶", v:{heal:12,block:8,exhaust:1}, up:{heal:16,block:12,exhaust:1}},
+grandtome:{name:"大部头", cost:2,type:"attack",rarity:"rare", art:"📚", v:{dmg:12,draw:2}, up:{dmg:16,draw:2}},
+fortune: {name:"寻宝图", cost:0,type:"skill", rarity:"rare", art:"🗺️", v:{gold:25,draw:1,exhaust:1}, up:{gold:40,draw:1,exhaust:1}},
+aegis: {name:"馆长之盾",cost:2,type:"skill",rarity:"rare", art:"🏛️", v:{block:12,str:1}, up:{block:16,str:1}},
+};
+const TYPE_CN = {attack:"攻击", skill:"技能", power:"能力"};
+const RARITY_CN = {basic:"基础", common:"普通", uncommon:"稀有", rare:"传说"};
+
+function cardVals(inst){
+const def = CARDS[inst.id];
+return inst.up? Object.assign({}, def.v, def.up): Object.assign({}, def.v);
+}
+function cardDesc(inst){
+const v = cardVals(inst), parts = [];
+if (v.dmg) parts.push("造成 " + v.dmg + (v.hits > 1? "×" + v.hits: "") + " 点伤害");
+if (v.block) parts.push("获得 " + v.block + " 点格挡");
+if (v.poison) parts.push("施加 " + v.poison + " 层中毒");
+if (v.vuln) parts.push("施加 " + v.vuln + " 层易伤");
+if (v.weak) parts.push("施加 " + v.weak + " 层虚弱");
+if (v.str) parts.push("获得 " + v.str + " 点力量");
+if (v.thorns) parts.push("获得 " + v.thorns + " 点荆棘（本场）");
+if (v.draw) parts.push("抽 " + v.draw + " 张牌");
+if (v.energy) parts.push("获得 " + v.energy + " 点能量");
+if (v.heal) parts.push("回复 " + v.heal + " 点生命");
+if (v.gold) parts.push("获得 " + v.gold + " 金币");
+if (v.selfDmg) parts.push("失去 " + v.selfDmg + " 点生命");
+if (v.exhaust) parts.push("消耗");
+return parts.join("。") + "。";
+}
+
+/* ---------- 遗物 ---------- */
+const RELICS = {
+kettle: {name:"暖水壶", icon:"🫖", desc:"每场战斗后回复 4 点生命"},
+bookmark:{name:"黄铜书签",icon:"🔖", desc:"每场战斗第一回合多抽 2 张牌"},
+candle2: {name:"长明烛", icon:"🕯️", desc:"每回合能量 +1（上限照常）"},
+spine: {name:"铁书脊", icon:"📗", desc:"回合开始时保留一半格挡"},
+inkpot: {name:"毒墨瓶", icon:"🧪", desc:"施加中毒时额外 +2 层"},
+coinpurse:{name:"旧钱袋",icon:"👛", desc:"战斗金币奖励 +50%"},
+whetstone:{name:"磨刀石",icon:"🪨", desc:"每场战斗开始时获得 1 点力量"},
+heart: {name:"红木心", icon:"🪵", desc:"生命上限 +12 并回复 12"},
+thornring:{name:"荆棘戒",icon:"💍", desc:"每场战斗开始时获得 2 点荆棘"},
+glasses: {name:"老花镜", icon:"👓", desc:"选牌时多看 1 张（4 选 1）"},
+};
+
+/* ---------- 敌人 ---------- */
+const ENEMIES = [
+{id:"slime", name:"灰烬史莱姆", art:"🫠", hp:[26,32], sub:"在灰烬里打滚的小家伙",
+moves:[{k:"atk",v:6,w:3},{k:"atk",v:9,w:2},{k:"buff",v:2,w:1,label:"凝聚灰烬"}]},
+{id:"bat", name:"书页蝠", art:"🦇", hp:[24,30], sub:"翅膀是撕下来的书页",
+moves:[{k:"atk",v:4,hits:2,w:3},{k:"atk",v:8,w:2},{k:"debuff",v:1,w:1,label:"扑翅扬尘"}]},
+{id:"knight", name:"锈甲骑士", art:"♞", hp:[40,48], sub:"守着早已不存在的阅览室",
+moves:[{k:"atk",v:10,w:3},{k:"block",v:10,w:2,label:"举盾"},{k:"atk",v:14,w:1}]},
+{id:"witch", name:"雾中巫", art:"🧙", hp:[34,42], sub:"低声念着被涂改的咒语",
+moves:[{k:"atk",v:8,w:2},{k:"poison",v:3,w:2,label:"洒下墨毒"},{k:"buff",v:2,w:1,label:"雾气凝聚"}]},
+{id:"golem", name:"石像鬼", art:"🗿", hp:[52,62], sub:"书架尽头的沉默守卫",
+moves:[{k:"atk",v:12,w:3},{k:"block",v:14,w:2,label:"石化皮肤"},{k:"atk",v:17,w:1}]},
+{id:"moth", name:"蛀书蛾王", art:"🦋", hp:[36,44], sub:"专吃最珍贵的那一页",
+moves:[{k:"atk",v:5,hits:3,w:2},{k:"debuff",v:2,w:1,label:"蛀粉"},{k:"atk",v:11,w:2}]},
+];
+const ELITES = [
+{id:"warden", name:"典狱长·铁锁", art:"⛓️", hp:[78,88], sub:"精英 · 不许带走任何一本书",
+moves:[{k:"atk",v:13,w:3},{k:"block",v:16,w:1,label:"铁锁横江"},{k:"atk",v:9,hits:2,w:2}]},
+{id:"sphinx", name:"谜语斯芬克斯",art:"🦁", hp:[72,84], sub:"精英 · 答错的人留下影子",
+moves:[{k:"atk",v:11,w:2},{k:"poison",v:4,w:2,label:"谜毒"},{k:"buff",v:3,w:1,label:"汲取谜题"}]},
+];
+const BOSS = {id:"curator", name:"烬火馆长", art:"👑", hp:[112,112], sub:"最终守卫 · 图书馆的心脏",
+moves:[{k:"atk",v:14,w:3},{k:"atk",v:8,hits:3,w:2},{k:"buff",v:2,w:1,label:"点燃书页"},
+{k:"block",v:18,w:1,label:"灰烬屏障"},{k:"atk",v:20,w:1}]};
+
+/* ---------- 事件 ---------- */
+const EVENTS = [
+{id:"fountain", icon:"⛲", title:"墨水喷泉", text:"喷泉里流淌的不是水，而是温热的墨汁。喝一口，也许能读懂墙上的字。",
+choices:[
+{label:"喝一口墨汁", desc:"回复 10 点生命", fx:s=>{heal(s,10);}},
+{label:"蘸墨写字", desc:"随机升级 1 张牌", fx:s=>{upgradeRandom(s);}}]},
+{id:"merchant", icon:"🧺", title:"流浪书商", text:"「小姑娘/小伙子，我这儿有本没人敢读的书，便宜卖你。」",
+choices:[
+{label:"买下禁书（40 金币）", desc:"获得 1 张随机传说牌", need:s=>s.gold>=40,
+fx:s=>{s.gold-=40; gainCard(s, randomCardId(s,"rare"));}},
+{label:"婉拒离开", desc:"获得 15 金币（他塞的路费）", fx:s=>{s.gold+=15;}}]},
+{id:"shrine", icon:"🕯️", title:"无名神龛", text:"烛火在没有风的地方轻轻摇晃，像在等你许愿。",
+choices:[
+{label:"献上鲜血", desc:"失去 6 点生命，获得随机遗物", fx:s=>{s.hp-=6; gainRelic(s);}},
+{label:"静静祈祷", desc:"生命上限 +6", fx:s=>{s.maxHp+=6; heal(s,6);}}]},
+{id:"desk", icon:"🪑", title:"馆员的旧书桌", text:"抽屉半开着，里面有零钱和一封没寄出的信。",
+choices:[
+{label:"拿走零钱", desc:"获得 35 金币", fx:s=>{s.gold+=35;}},
+{label:"读完那封信", desc:"移除牌组中 1 张基础牌", fx:s=>{removeBasic(s);}}]},
+];
+
+/* ---------- 工具 ---------- */
+function clamp(n,a,b){ return Math.max(a, Math.min(b, n));}
+function shuffle(s, arr){
+for (let i = arr.length - 1; i > 0; i--){
+const j = Math.floor(s.rng() * (i + 1));
+[arr[i], arr[j]] = [arr[j], arr[i]];
+}
+return arr;
+}
+function pick(s, arr){ return arr[Math.floor(s.rng() * arr.length)];}
+function heal(s, n){ s.hp = clamp(s.hp + n, 0, s.maxHp);}
+function log(s, msg){ s.log.unshift(msg); if (s.log.length > 40) s.log.pop();}
+function hasRelic(s, id){ return s.relics.includes(id);}
+function gainCard(s, id){ s.deck.push({id, up:false}); log(s, "获得卡牌");}
+function gainRelic(s){
+const pool = Object.keys(RELICS).filter(id =>!hasRelic(s, id));
+if (!pool.length){ s.gold += 50; log(s, "遗物已集齐，改为获得 50 金币"); return null;}
+const id = pick(s, pool);
+s.relics.push(id);
+if (id === "heart"){ s.maxHp += 12; heal(s, 12);}
+log(s, "获得遗物：" + RELICS[id].desc);
+return id;
+}
+function upgradeRandom(s){
+const pool = s.deck.filter(c =>!c.up);
+if (!pool.length){ heal(s, 6); log(s, "没有可升级的牌，改为回复 6 点生命"); return;}
+const c = pick(s, pool); c.up = true;
+log(s, "升级了");
+}
+function removeBasic(s){
+const i = s.deck.findIndex(c => CARDS[c.id].rarity === "basic");
+if (i >= 0){ log(s, "移除了"); s.deck.splice(i, 1);}
+else { s.gold += 20; log(s, "没有基础牌可移除，改为获得 20 金币");}
+}
+function randomCardId(s, forceRarity){
+let rarity = forceRarity;
+if (!rarity){
+const r = s.rng();
+rarity = r < 0.08? "rare": r < 0.36? "uncommon": "common";
+}
+const pool = Object.keys(CARDS).filter(id => CARDS[id].rarity === rarity);
+return pick(s, pool);
+}
+function draftOptions(s){
+const n = hasRelic(s, "glasses")? 4: 3;
+const out = [], seen = new Set();
+let guard = 0;
+while (out.length < n && guard++ < 60){
+const id = randomCardId(s);
+if (!seen.has(id)){ seen.add(id); out.push(id);}
+}
+return out;
+}
+
+/* ---------- 一局游戏 ---------- */
+const MAX_FLOOR = 12;
+function newRun(seed){
+const s = {
+seed: seed >>> 0, rng: mulberry32(seed),
+floor: 0, hp: 78, maxHp: 78, gold: 60,
+deck: [], relics: [], log: [],
+screen: "title", // title | choice | battle | draft | shop | rest | event | over | win
+nodeChoices: [], enemy: null, draft: [], shop: null, event: null,
+stats: {battles:0, cardsPlayed:0, dmgDealt:0, dmgTaken:0, goldEarned:0},
+// 战斗内状态
+hand: [], drawPile: [], discardPile: [], exhaustPile: [],
+energy: 3, maxEnergy: 3, block: 0, str: 0, thorns: 0,
+playerPoison: 0, playerWeak: 0, turn: 0, busy: false,
+};
+["strike","strike","strike","strike","strike",
+"defend","defend","defend","defend","bash"].forEach(id => s.deck.push({id, up:false}));
+log(s, "你推开烬火图书馆的大门，灰烬在脚边打转。");
+return s;
+}
+
+/* 下一层给 2 个节点二选一；6 层精英、11 层休息、12 层 Boss 固定 */
+function genChoices(s){
+const next = s.floor + 1;
+if (next >= MAX_FLOOR) return ["boss"];
+if (next === 11) return ["rest"];
+if (next === 6) return ["elite", "battle"];
+const pool = ["battle","battle","event","shop","elite"];
+if (s.hp < s.maxHp * 0.55) pool.push("rest","rest");
+else pool.push("rest");
+const a = pick(s, pool);
+let b = pick(s, pool), guard = 0;
+while (b === a && guard++ < 20) b = pick(s, pool);
+return [a, b];
+}
+function advance(s){
+s.nodeChoices = genChoices(s);
+s.screen = "choice";
+}
+
+function makeEnemy(s, kind){
+let def;
+if (kind === "boss") def = BOSS;
+else if (kind === "elite") def = pick(s, ELITES);
+else {
+const tier = s.floor <= 4? ENEMIES.slice(0, 4): ENEMIES;
+def = pick(s, tier);
+}
+const scale = 1 + Math.max(0, s.floor - 1) * 0.045;
+const hp = Math.round((def.hp[0] + s.rng() * (def.hp[1] - def.hp[0])) * (kind === "boss"? 1: scale));
+return {
+def, kind, name: def.name, art: def.art, sub: def.sub,
+hp, maxHp: hp, block: 0, str: 0,
+poison: 0, vuln: 0, weak: 0, intent: null, lastMove: null,
+};
+}
+function rollIntent(s){
+const e = s.enemy;
+const moves = e.def.moves;
+let total = 0;
+for (const m of moves) total += m.w * (m === e.lastMove? 0.35: 1);
+let r = s.rng() * total;
+for (const m of moves){
+r -= m.w * (m === e.lastMove? 0.35: 1);
+if (r <= 0){ e.intent = m; e.lastMove = m; return m;}
+}
+e.intent = moves[0]; e.lastMove = moves[0];
+return e.intent;
+}
+function intentText(s){
+const e = s.enemy, m = e.intent;
+if (!m) return "";
+const scale = 1 + Math.max(0, s.floor - 1) * 0.03;
+if (m.k === "atk"){
+let v = Math.round(m.v * scale) + e.str;
+if (e.weak > 0) v = Math.floor(v * 0.75);
+return "⚔️ 意图：攻击 " + v + (m.hits > 1? "×" + m.hits: "");
+}
+if (m.k === "block") return "🛡️ 意图：" + (m.label || "防御") + "（格挡 " + m.v + "）";
+if (m.k === "buff") return "⬆️ 意图：" + (m.label || "强化") + "（力量 +" + m.v + "）";
+if (m.k === "poison") return "🧪 意图：" + (m.label || "下毒") + "（中毒 " + m.v + "）";
+if (m.k === "debuff") return "🌫️ 意图：" + (m.label || "削弱") + "（虚弱 " + m.v + "）";
+return "";
+}
+
+function startBattle(s, kind){
+s.floor += 1;
+s.enemy = makeEnemy(s, kind);
+s.drawPile = shuffle(s, s.deck.map(c => ({id:c.id, up:c.up})));
+s.hand = []; s.discardPile = []; s.exhaustPile = [];
+s.block = 0; s.thorns = hasRelic(s, "thornring")? 2: 0;
+s.str = hasRelic(s, "whetstone")? 1: 0;
+s.playerPoison = 0; s.playerWeak = 0; s.turn = 0;
+s.maxEnergy = 3 + (hasRelic(s, "candle2")? 1: 0);
+s.screen = "battle";
+s.stats.battles += 1;
+log(s, "第 " + s.floor + " 层：" + s.enemy.name + " 出现了！");
+rollIntent(s);
+startPlayerTurn(s);
+}
+function drawCards(s, n){
+for (let i = 0; i < n; i++){
+if (!s.drawPile.length){
+if (!s.discardPile.length) return;
+s.drawPile = shuffle(s, s.discardPile);
+s.discardPile = [];
+log(s, "弃牌堆洗回抽牌堆");
+}
+if (s.hand.length >= 10){ s.discardPile.push(s.drawPile.pop());}
+else s.hand.push(s.drawPile.pop());
+}
+}
+function startPlayerTurn(s){
+s.turn += 1;
+s.energy = s.maxEnergy;
+if (hasRelic(s, "spine")) s.block = Math.floor(s.block / 2);
+else s.block = 0;
+// 玩家中毒在回合开始结算（无视格挡）
+if (s.playerPoison > 0){
+s.hp -= s.playerPoison;
+s.stats.dmgTaken += s.playerPoison;
+log(s, "中毒发作，失去 " + s.playerPoison + " 点生命");
+s.playerPoison = Math.max(0, s.playerPoison - 1);
+if (s.hp <= 0){ gameOver(s); return;}
+}
+let n = 5;
+if (s.turn === 1 && hasRelic(s, "bookmark")) n += 2;
+drawCards(s, n);
+}
+function damageEnemy(s, raw){
+const e = s.enemy;
+let v = raw;
+if (s.playerWeak > 0) v = Math.floor(v * 0.75);
+if (e.vuln > 0) v = Math.floor(v * 1.5);
+const blocked = Math.min(e.block, v);
+e.block -= blocked;
+const dealt = v - blocked;
+e.hp -= dealt;
+s.stats.dmgDealt += dealt;
+return dealt;
+}
+function damagePlayer(s, raw){
+const blocked = Math.min(s.block, raw);
+s.block -= blocked;
+const dealt = raw - blocked;
+s.hp -= dealt;
+s.stats.dmgTaken += dealt;
+return dealt;
+}
+
+function playCard(s, idx){
+if (s.screen!== "battle" || s.busy) return false;
+const inst = s.hand[idx];
+if (!inst) return false;
+const def = CARDS[inst.id];
+if (def.cost > s.energy) return false;
+s.energy -= def.cost;
+s.hand.splice(idx, 1);
+const v = cardVals(inst);
+const e = s.enemy;
+let dealt = 0;
+if (v.dmg){
+const hits = v.hits || 1;
+for (let i = 0; i < hits; i++) dealt += damageEnemy(s, v.dmg + s.str);
+}
+if (v.block) s.block += v.block;
+if (v.poison) e.poison += v.poison + (hasRelic(s, "inkpot")? 2: 0);
+if (v.vuln) e.vuln += v.vuln;
+if (v.weak) e.weak += v.weak;
+if (v.str) s.str += v.str;
+if (v.thorns) s.thorns += v.thorns;
+if (v.heal) heal(s, v.heal);
+if (v.gold){ s.gold += v.gold; s.stats.goldEarned += v.gold;}
+if (v.selfDmg) s.hp -= v.selfDmg;
+if (v.energy) s.energy += v.energy;
+if (v.draw) drawCards(s, v.draw);
+(v.exhaust? s.exhaustPile: s.discardPile).push(inst);
+s.stats.cardsPlayed += 1;
+log(s, "打出" +
+(dealt? "，造成 " + dealt + " 点伤害": "") +
+(v.block? "，格挡 +" + v.block: ""));
+if (s.hp <= 0){ gameOver(s); return true;}
+if (e.hp <= 0) winBattle(s);
+return true;
+}
+
+function endTurn(s){
+if (s.screen!== "battle" || s.busy) return;
+s.discardPile.push(...s.hand);
+s.hand = [];
+const e = s.enemy;
+// 敌人中毒先结算
+if (e.poison > 0){
+e.hp -= e.poison;
+s.stats.dmgDealt += e.poison;
+log(s, e.name + " 中毒发作，失去 " + e.poison + " 点生命");
+e.poison = Math.max(0, e.poison - 1);
+if (e.hp <= 0){ winBattle(s); return;}
+}
+e.block = 0;
+const m = e.intent;
+const scale = 1 + Math.max(0, s.floor - 1) * 0.03;
+if (m.k === "atk"){
+const hits = m.hits || 1;
+let total = 0;
+for (let i = 0; i < hits; i++){
+let v = Math.round(m.v * scale) + e.str;
+if (e.weak > 0) v = Math.floor(v * 0.75);
+total += damagePlayer(s, v);
+if (s.thorns > 0) e.hp -= s.thorns;
+if (s.hp <= 0 || e.hp <= 0) break;
+}
+log(s, e.name + " 攻击了你，造成 " + total + " 点伤害" +
+(s.thorns? "，荆棘反伤 " + s.thorns: ""));
+} else if (m.k === "block"){
+e.block += m.v; log(s, e.name + " 获得了 " + m.v + " 点格挡");
+} else if (m.k === "buff"){
+e.str += m.v; log(s, e.name + " 力量 +" + m.v);
+} else if (m.k === "poison"){
+s.playerPoison += m.v; log(s, "你被施加了 " + m.v + " 层中毒");
+} else if (m.k === "debuff"){
+s.playerWeak += m.v; log(s, "你被施加了 " + m.v + " 层虚弱");
+}
+if (e.vuln > 0) e.vuln -= 1;
+if (e.weak > 0) e.weak -= 1;
+if (s.playerWeak > 0) s.playerWeak -= 1;
+if (e.hp <= 0){ winBattle(s); return;}
+if (s.hp <= 0){ gameOver(s); return;}
+rollIntent(s);
+startPlayerTurn(s);
+}
+
+function winBattle(s){
+const kind = s.enemy.kind;
+log(s, "击败了 " + s.enemy.name + "！");
+if (hasRelic(s, "kettle")) heal(s, 4);
+if (kind === "boss"){ s.screen = "win"; return;}
+let gold = kind === "elite"? 55 + Math.floor(s.rng() * 30)
+: 18 + Math.floor(s.rng() * 18) + s.floor * 2;
+if (hasRelic(s, "coinpurse")) gold = Math.round(gold * 1.5);
+s.gold += gold; s.stats.goldEarned += gold;
+log(s, "获得 " + gold + " 金币");
+if (kind === "elite") gainRelic(s);
+s.draft = draftOptions(s);
+s.screen = "draft";
+}
+function gameOver(s){
+s.hp = Math.max(0, s.hp);
+s.screen = "over";
+log(s, "烛火熄灭了……");
+}
+
+/* ---------- 节点 ---------- */
+function enterNode(s, kind){
+if (kind === "battle" || kind === "elite" || kind === "boss"){ startBattle(s, kind); return;}
+s.floor += 1;
+if (kind === "rest"){ s.screen = "rest"; log(s, "第 " + s.floor + " 层：一处安静的角落");}
+else if (kind === "shop"){
+s.shop = {
+cards: [randomCardId(s), randomCardId(s), randomCardId(s)],
+prices: [45, 60, 85].map(p => p + Math.floor(s.rng() * 16)),
+relicPrice: 130, healPrice: 35, removePrice: 60, boughtRelic: false,
+};
+s.screen = "shop"; log(s, "第 " + s.floor + " 层：旧书摊");
+} else if (kind === "event"){
+s.event = pick(s, EVENTS);
+s.screen = "event"; log(s, "第 " + s.floor + " 层：" + s.event.title);
+}
+}
+function chooseDraft(s, idx){
+if (idx >= 0 && s.draft[idx]) gainCard(s, s.draft[idx]);
+else { s.gold += 15; log(s, "跳过选牌，获得 15 金币");}
+s.draft = [];
+advance(s);
+}
+
+/* ============================================================
+   界面渲染（仅浏览器）
+   ============================================================ */
+let S = null;
+let floatMsg = "";
+
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function cardHTML(inst, onclick, disabled){
+  const def = CARDS[inst.id];
+  return '<button class="card ' + def.type + (def.rarity === "rare" ? " rare" : "") + '"' +
+    (onclick ? ' onclick="' + onclick + '"' : "") + (disabled ? " disabled" : "") + '>' +
+    '<span class="cost">' + def.cost + '</span>' +
+    '<span class="cname">' + esc(def.name) + (inst.up ? "+" : "") + '</span>' +
+    '<span class="ctype">' + TYPE_CN[def.type] + '</span>' +
+    '<span class="cart">' + def.art + '</span>' +
+    '<span class="cdesc">' + esc(cardDesc(inst)) + '</span>' +
+    '<span class="crarity">' + RARITY_CN[def.rarity] + '</span></button>';
+}
+function headerHTML(){
+  const relics = S.relics.map(id =>
+    '<span class="relic" title="' + esc(RELICS[id].desc) + '">' + RELICS[id].icon + " " + RELICS[id].name + '</span>').join("");
+  return '<header class="top">' +
+    '<div class="brand">烬火图书馆<small>EMBER LIBRARY</small></div>' +
+    '<div class="stats">' +
+      '<span class="pill">❤️ <b>' + Math.max(0,S.hp) + '</b>/' + S.maxHp + '</span>' +
+      '<span class="pill">🪙 <b>' + S.gold + '</b></span>' +
+      '<span class="pill">🏯 第 <b>' + Math.max(1,S.floor) + '</b>/' + MAX_FLOOR + ' 层</span>' +
+      '<span class="pill">🃏 牌组 <b>' + S.deck.length + '</b></span>' +
+    '</div>' +
+    '<div><button class="ghost" onclick="showDeck()">查看牌组</button> ' +
+    '<button class="ghost" onclick="confirmRestart()">重开一局</button></div>' +
+  '</header>' +
+  (relics ? '<div class="relics">' + relics + '</div>' : "");
+}
+function logHTML(){
+  return '<div class="log">' + S.log.slice(0, 8).map(m => "<div>" + esc(m) + "</div>").join("") + '</div>';
+}
+function statusChips(list){
+  return list.filter(x => x[1] > 0).map(x =>
+    '<span class="status ' + x[2] + '">' + x[0] + " " + x[1] + '</span>').join("");
+}
+
+function render(){
+  const app = document.getElementById("app");
+  if (S.screen === "title"){ app.innerHTML = titleHTML(); return; }
+  let body = "";
+  if (S.screen === "choice") body = choiceHTML();
+  else if (S.screen === "battle") body = battleHTML();
+  else if (S.screen === "draft") body = draftHTML();
+  else if (S.screen === "shop") body = shopHTML();
+  else if (S.screen === "rest") body = restHTML();
+  else if (S.screen === "event") body = eventHTML();
+  else if (S.screen === "over") body = endHTML(false);
+  else if (S.screen === "win") body = endHTML(true);
+  app.innerHTML = headerHTML() + body + logHTML() +
+    '<footer>种子 #' + S.seed + ' · 单文件离线游玩 · 构筑你的牌组，登上第 ' + MAX_FLOOR + ' 层</footer>';
+  floatMsg = "";
+}
+function titleHTML(){
+  return '<div class="stage" style="margin-top:8vh">' +
+    '<div class="floorline">ROGUELIKE · DECKBUILDER</div>' +
+    '<div class="bigtitle">🕯️ 烬火图书馆</div>' +
+    '<p class="subtitle">图书馆在午夜之后开始燃烧，而书页们不肯就这样消失。<br>' +
+    '选路、战斗、选牌构筑你的牌组，一层层向上，<br>在第 ' + MAX_FLOOR + ' 层面对烬火馆长。</p>' +
+    '<div class="choices">' +
+      '<div class="choice"><div class="icon">🗺️</div><h3>选路</h3><p>每层在战斗、精英、商店、休息与事件之间抉择</p></div>' +
+      '<div class="choice"><div class="icon">🃏</div><h3>构筑</h3><p>27 种卡牌、10 件遗物，中毒 / 易伤 / 荆棘各成流派</p></div>' +
+      '<div class="choice"><div class="icon">👑</div><h3>登顶</h3><p>看清敌人意图再出牌，活着抵达馆长面前</p></div>' +
+    '</div>' +
+    '<div class="center"><button class="primary" onclick="startRun()">推开大门，开始这一局</button></div>' +
+    '<p class="subtitle" style="margin-top:16px;font-size:13px">每回合 3 点能量、抽 5 张牌 · 格挡在回合开始时清零（除非你有铁书脊）</p>' +
+  '</div>';
+}
+const NODE_INFO = {
+  battle:{icon:"⚔️", name:"战斗", desc:"击败守卫，选 1 张新牌加入牌组"},
+  elite: {icon:"💀", name:"精英", desc:"更强的敌人，胜利后获得遗物与选牌"},
+  boss:  {icon:"👑", name:"烬火馆长", desc:"最终一战。赢下它，带走图书馆的心脏"},
+  rest:  {icon:"🍵", name:"休息角落", desc:"回复生命，或升级 1 张牌"},
+  shop:  {icon:"🧺", name:"旧书摊", desc:"花金币买牌、买遗物、删牌或治疗"},
+  event: {icon:"❓", name:"未知事件", desc:"说不清是好是坏，去看看"},
+};
+function choiceHTML(){
+  const next = S.floor + 1;
+  const cards = S.nodeChoices.map((k, i) => {
+    const info = NODE_INFO[k];
+    return '<button class="choice" onclick="uiNode(' + i + ')">' +
+      '<div class="icon">' + info.icon + '</div><h3>' + info.name + '</h3><p>' + info.desc + '</p></button>';
+  }).join("");
+  return '<div class="stage"><div class="floorline">第 ' + next + ' 层 · 选择你的路</div>' +
+    '<div class="bigtitle">' + (next >= MAX_FLOOR ? "馆长就在门后" : "楼梯在灰烬中分岔") + '</div>' +
+    '<p class="subtitle">当前生命 ' + S.hp + '/' + S.maxHp + ' · 金币 ' + S.gold + ' · 牌组 ' + S.deck.length + ' 张</p>' +
+    '<div class="choices">' + cards + '</div></div>';
+}
+function battleHTML(){
+  const e = S.enemy;
+  const pct = clamp(e.hp / e.maxHp * 100, 0, 100);
+  const orbs = Array.from({length: Math.max(S.maxEnergy, S.energy)}, (_, i) =>
+    '<span class="orb' + (i < S.energy ? "" : " off") + '">◆</span>').join("");
+  const hand = S.hand.map((inst, i) =>
+    cardHTML(inst, "uiPlay(" + i + ")", CARDS[inst.id].cost > S.energy)).join("");
+  const eStatus = statusChips([
+    ["🛡️ 格挡", e.block, "info"], ["💪 力量", e.str, "bad"],
+    ["🧪 中毒", e.poison, "good"], ["📌 易伤", e.vuln, "good"], ["🌫️ 虚弱", e.weak, "good"],
+  ]);
+  const pStatus = statusChips([
+    ["🛡️ 格挡", S.block, "info"], ["💪 力量", S.str, "good"],
+    ["🌿 荆棘", S.thorns, "good"], ["🧪 中毒", S.playerPoison, "bad"], ["🌫️ 虚弱", S.playerWeak, "bad"],
+  ]);
+  return '<div class="stage">' +
+    '<div class="floorline">第 ' + S.floor + ' 层 · 第 ' + S.turn + ' 回合</div>' +
+    (floatMsg ? '<div class="floatdmg">' + esc(floatMsg) + '</div>' : "") +
+    '<div class="enemy-wrap">' +
+      '<div class="enemy-art">' + e.art + '</div>' +
+      '<div class="enemy-name">' + esc(e.name) + '</div>' +
+      '<div class="enemy-sub">' + esc(e.sub) + '</div>' +
+      '<div><span class="intent' + (e.intent && e.intent.k !== "atk" ? " buff" : "") + '">' + esc(intentText(S)) + '</span></div>' +
+      '<div class="hpbar"><div class="hpfill" style="width:' + pct + '%"></div>' +
+      '<div class="hptext">❤️ ' + Math.max(0, e.hp) + ' / ' + e.maxHp + '</div></div>' +
+      '<div class="statusrow">' + eStatus + '</div>' +
+    '</div>' +
+    '<div class="playerbar">' +
+      '<div class="energy">' + orbs + '<span>' + S.energy + '/' + S.maxEnergy + '</span></div>' +
+      '<div class="statusrow" style="margin:0">' + pStatus + '</div>' +
+      '<div class="piles">抽牌堆 <b>' + S.drawPile.length + '</b> · 弃牌堆 <b>' + S.discardPile.length +
+        '</b> · 消耗 <b>' + S.exhaustPile.length + '</b></div>' +
+      '<button class="endturn" onclick="uiEndTurn()">结束回合 ▸</button>' +
+    '</div>' +
+    '<div class="hand">' + (hand || '<p class="subtitle">手牌为空，结束回合吧。</p>') + '</div>' +
+  '</div>';
+}
+function draftHTML(){
+  const cards = S.draft.map((id, i) =>
+    cardHTML({id, up:false}, "uiDraft(" + i + ")", false)).join("");
+  return '<div class="stage"><div class="floorline">战斗胜利 · 构筑牌组</div>' +
+    '<div class="bigtitle">选 1 张牌加入牌组</div>' +
+    '<p class="subtitle">想清楚你的流派：中毒拖回合、易伤爆发、还是格挡荆棘？也可以跳过换 15 金币。</p>' +
+    '<div class="hand">' + cards + '</div>' +
+    '<div class="center"><button class="ghost" onclick="uiDraft(-1)">跳过（+15 金币）</button></div></div>';
+}
+function shopHTML(){
+  const sh = S.shop;
+  const items = sh.cards.map((id, i) => id ?
+    '<div style="text-align:center">' + cardHTML({id, up:false}, "uiBuyCard(" + i + ")", S.gold < sh.prices[i]) +
+    '<div class="price" style="color:var(--gold);font-weight:800;margin-top:8px">🪙 ' + sh.prices[i] + '</div></div>'
+    : '<div class="choice" style="opacity:.4"><div class="icon">·</div><h3>已售出</h3></div>').join("");
+  return '<div class="stage"><div class="floorline">第 ' + S.floor + ' 层 · 旧书摊</div>' +
+    '<div class="bigtitle">🧺 「都是好书，不骗你」</div>' +
+    '<p class="subtitle">你有 🪙 ' + S.gold + ' 金币。点卡牌即可购买。</p>' +
+    '<div class="hand">' + items + '</div>' +
+    '<div class="choices">' +
+      '<button class="choice" onclick="uiBuyRelic()" ' + (sh.boughtRelic || S.gold < sh.relicPrice ? "disabled" : "") + '>' +
+        '<div class="icon">🎁</div><h3>随机遗物</h3><p>' + (sh.boughtRelic ? "已售出" : "一件不知名的宝物") + '</p>' +
+        '<div class="price">🪙 ' + sh.relicPrice + '</div></button>' +
+      '<button class="choice" onclick="uiBuyHeal()" ' + (S.gold < sh.healPrice || S.hp >= S.maxHp ? "disabled" : "") + '>' +
+        '<div class="icon">🍲</div><h3>热汤</h3><p>回复 18 点生命</p><div class="price">🪙 ' + sh.healPrice + '</div></button>' +
+      '<button class="choice" onclick="uiBuyRemove()" ' + (S.gold < sh.removePrice ? "disabled" : "") + '>' +
+        '<div class="icon">🔥</div><h3>焚毁一页</h3><p>从牌组移除 1 张牌（精简牌组）</p><div class="price">🪙 ' + sh.removePrice + '</div></button>' +
+    '</div>' +
+    '<div class="center"><button class="primary" onclick="uiLeave()">离开书摊，继续向上 ▸</button></div></div>';
+}
+function restHTML(){
+  const healAmt = Math.round(S.maxHp * 0.3);
+  return '<div class="stage"><div class="floorline">第 ' + S.floor + ' 层 · 休息角落</div>' +
+    '<div class="bigtitle">🍵 窗边有一壶还温着的茶</div>' +
+    '<p class="subtitle">当前生命 ' + S.hp + '/' + S.maxHp + '。休息，还是把一张牌打磨得更锋利？</p>' +
+    '<div class="choices">' +
+      '<button class="choice" onclick="uiRestHeal()"><div class="icon">🛏️</div><h3>小憩</h3><p>回复 ' + healAmt + ' 点生命</p></button>' +
+      '<button class="choice" onclick="uiRestUpgrade()"><div class="icon">🔨</div><h3>打磨</h3><p>选择 1 张牌升级（效果增强）</p></button>' +
+    '</div></div>';
+}
+function eventHTML(){
+  const ev = S.event;
+  const choices = ev.choices.map((c, i) =>
+    '<button class="choice" onclick="uiEvent(' + i + ')" ' + (c.need && !c.need(S) ? "disabled" : "") + '>' +
+    '<h3>' + esc(c.label) + '</h3><p>' + esc(c.desc) + '</p></button>').join("");
+  return '<div class="stage"><div class="floorline">第 ' + S.floor + ' 层 · 事件</div>' +
+    '<div class="bigtitle">' + ev.icon + " " + esc(ev.title) + '</div>' +
+    '<p class="subtitle">' + esc(ev.text) + '</p>' +
+    '<div class="choices">' + choices + '</div></div>';
+}
+function endHTML(won){
+  const st = S.stats;
+  return '<div class="stage"><div class="floorline">' + (won ? "通关" : "烛火熄灭") + '</div>' +
+    '<div class="bigtitle">' + (won ? "👑 你带走了图书馆的心脏" : "🕯️ 这一局到此为止") + '</div>' +
+    '<p class="subtitle">' + (won
+      ? "馆长合上最后一页，向你微微欠身。天亮之前，你抱着那颗温热的心走出了大门。"
+      : "灰烬落在第 " + S.floor + " 层的楼梯上。没关系，书页记得你来过——再来一局，换个构筑试试。") + '</p>' +
+    '<div class="choices">' +
+      '<div class="choice"><div class="icon">🏯</div><h3>' + S.floor + ' 层</h3><p>抵达层数</p></div>' +
+      '<div class="choice"><div class="icon">🃏</div><h3>' + S.deck.length + ' 张</h3><p>最终牌组 · 打出 ' + st.cardsPlayed + ' 张牌</p></div>' +
+      '<div class="choice"><div class="icon">⚔️</div><h3>' + st.dmgDealt + '</h3><p>总伤害 · 承受 ' + st.dmgTaken + '</p></div>' +
+      '<div class="choice"><div class="icon">🎁</div><h3>' + S.relics.length + ' 件</h3><p>收集遗物 · 赚取 ' + st.goldEarned + ' 金币</p></div>' +
+    '</div>' +
+    '<div class="center"><button class="primary" onclick="startRun()">再来一局（新种子）</button></div></div>';
+}
+
+/* ---------- 界面动作 ---------- */
+function startRun(){
+S = newRun((Math.random() * 0xffffffff) >>> 0);
+advance(S);
+closeModal();
+render();
+}
+function confirmRestart(){
+if (S.screen === "title" || S.screen === "over" || S.screen === "win"){ startRun(); return;}
+openModal('<h2>重开一局？</h2><p class="sub">当前进度（第 ' + S.floor + ' 层）将不会保留。</p>' +
+'<div class="center"><button class="primary" onclick="startRun()">确认重开</button> ' +
+'<button class="ghost" onclick="closeModal()">继续这一局</button></div>');
+}
+function uiNode(i){ enterNode(S, S.nodeChoices[i]); render();}
+function uiPlay(i){
+const before = S.enemy? S.enemy.hp: 0;
+if (playCard(S, i)){
+const dealt = before - Math.max(0, S.enemy.hp);
+if (dealt > 0) floatMsg = "-" + dealt;
+}
+render();
+}
+function uiEndTurn(){ endTurn(S); render();}
+function uiDraft(i){ chooseDraft(S, i); render();}
+function uiLeave(){ advance(S); render();}
+function uiBuyCard(i){
+const sh = S.shop, id = sh.cards[i];
+if (!id || S.gold < sh.prices[i]) return;
+S.gold -= sh.prices[i];
+gainCard(S, id);
+sh.cards[i] = null;
+render();
+}
+function uiBuyRelic(){
+const sh = S.shop;
+if (sh.boughtRelic || S.gold < sh.relicPrice) return;
+S.gold -= sh.relicPrice; sh.boughtRelic = true;
+gainRelic(S); render();
+}
+function uiBuyHeal(){
+const sh = S.shop;
+if (S.gold < sh.healPrice) return;
+S.gold -= sh.healPrice; heal(S, 18);
+log(S, "喝下热汤，回复 18 点生命"); render();
+}
+function uiBuyRemove(){
+const sh = S.shop;
+if (S.gold < sh.removePrice) return;
+pickFromDeck("选择要焚毁的牌", idx => {
+S.gold -= sh.removePrice;
+log(S, "焚毁了");
+S.deck.splice(idx, 1);
+closeModal(); render();
+});
+}
+function uiRestHeal(){
+const amt = Math.round(S.maxHp * 0.3);
+heal(S, amt); log(S, "小憩片刻，回复 " + amt + " 点生命");
+advance(S); render();
+}
+function uiRestUpgrade(){
+pickFromDeck("选择要升级的牌", idx => {
+if (S.deck[idx].up){ toast("这张牌已经升级过了"); return;}
+S.deck[idx].up = true;
+log(S, "升级了");
+closeModal(); advance(S); render();
+});
+}
+function uiEvent(i){
+const c = S.event.choices[i];
+if (c.need &&!c.need(S)) return;
+c.fx(S);
+log(S, "事件：" + c.label);
+if (S.hp <= 0){ gameOver(S); render(); return;}
+advance(S); render();
+}
+function showDeck(){
+const sorted = S.deck.map((c, i) => ({c, i}))
+.sort((a, b) => CARDS[a.c.id].cost - CARDS[b.c.id].cost || a.c.id.localeCompare(b.c.id));
+openModal('<h2>你的牌组（' + S.deck.length + ' 张）</h2>' +
+'<p class="sub">费用从低到高排列。牌组越精简，关键牌来得越快。</p>' +
+'<div class="deckgrid">' + sorted.map(x => cardHTML(x.c, "", false)).join("") + '</div>' +
+'<div class="center"><button class="primary" onclick="closeModal()">合上牌组</button></div>');
+}
+let deckPickCb = null;
+function pickFromDeck(title, cb){
+deckPickCb = cb;
+openModal('<h2>' + esc(title) + '</h2><p class="sub">点一张牌确认，或取消返回。</p>' +
+'<div class="deckgrid">' + S.deck.map((c, i) =>
+cardHTML(c, "uiPickDeck(" + i + ")", false)).join("") + '</div>' +
+'<div class="center"><button class="ghost" onclick="closeModal()">取消</button></div>');
+}
+function uiPickDeck(i){ if (deckPickCb) deckPickCb(i);}
+function openModal(html){
+document.getElementById("overlay").innerHTML =
+'<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">' + html + '</div></div>';
+}
+function closeModal(){ document.getElementById("overlay").innerHTML = ""; deckPickCb = null;}
+function toast(msg){
+const t = document.createElement("div");
+t.className = "toast"; t.textContent = msg;
+document.body.appendChild(t);
+setTimeout(() => t.remove(), 2200);
+}
+if (typeof document!== "undefined"){
+document.addEventListener("keydown", e => {
+if (!S) return;
+if (e.key === "Escape") closeModal();
+if (S.screen === "battle" && (e.key === " " || e.key === "Enter")){
+e.preventDefault(); uiEndTurn();
+}
+if (S.screen === "battle" && /^[1-9]$/.test(e.key)){
+const i = Number(e.key) - 1;
+if (i < S.hand.length) uiPlay(i);
+}
+});
+S = newRun(20261213);
+// 截图模式：?shot=choice|battle|draft 以固定种子直达对应画面（真实渲染，便于展示）
+const shot = new URLSearchParams(location.search).get("shot");
+if (shot === "choice" || shot === "battle" || shot === "draft"){
+S = newRun(20261213);
+advance(S);
+if (shot === "battle" || shot === "draft") enterNode(S, "battle");
+if (shot === "draft"){ S.draft = draftOptions(S); S.screen = "draft"; }
+}
+render();
+}
+
+/* 供离线自测（Node）调用；浏览器中 module 不存在，自动跳过 */
+if (typeof module!== "undefined" && module.exports){
+module.exports = {CARDS, RELICS, ENEMIES, ELITES, BOSS, EVENTS, MAX_FLOOR,
+newRun, advance, enterNode, playCard, endTurn, chooseDraft,
+cardDesc, cardVals, intentText, draftOptions, gainRelic, heal};
+}
+</script>
+</body>
+</html>
